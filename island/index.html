@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src  'self' 'unsafe-inline';
+    style-src   'self' 'unsafe-inline' https://fonts.googleapis.com;
+    font-src    'self' https://fonts.gstatic.com;
+    img-src     'self' data:;
+  ">
+  <title>Island</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --green:    #00ff88;
+      --red-soft: #ff8888;
+      --red:      #ff4444;
+      --text:     #ffffff;
+      --text-2:   #d4d4d8;
+      --muted:    #a1a1aa;
+      --bar-track: #3a3a46;
+      --mono: 'JetBrains Mono', monospace;
+    }
+
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: var(--mono);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    /* ── ISLAND WRAPPER ──────────────────────────────────────── */
+    #island {
+      background: #000;
+      border-radius: 0 0 28px 28px;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+
+      /* Spring morph transition */
+      transition:
+        width  0.55s cubic-bezier(0.32, 0.72, 0, 1),
+        height 0.55s cubic-bezier(0.32, 0.72, 0, 1),
+        border-radius 0.55s cubic-bezier(0.32, 0.72, 0, 1);
+
+      /* Idle dimensions */
+      width:  116px;
+      height: 32px;
+    }
+
+    #island.expanded {
+      width:  288px;
+      height: 145px;
+      border-radius: 0 0 30px 30px;
+    }
+
+    #island.has-warning.expanded {
+      height: 174px;
+    }
+
+    #island.is-cooldown.expanded {
+      height: 160px;
+    }
+
+    /* ── MINIMAL (COMPACT) MODE ─────────────────────────────── */
+    #island.minimal:not(.expanded) {
+      height: 10px;
+      width:  116px;
+    }
+
+    .minimal-bar {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      height: 3px;
+      background: #484848;
+      border-radius: 2px;
+      overflow: hidden;
+      display: none;
+    }
+
+    #island.minimal:not(.expanded) .minimal-bar {
+      display: block;
+    }
+
+    .minimal-bar-fill {
+      height: 100%;
+      background: #00ff88;
+      border-radius: 2px;
+      width: 0%;
+      transition: width 0.8s linear;
+    }
+
+    #island.minimal:not(.expanded) .idle-view {
+      opacity: 0;
+      pointer-events: none;
+      transition: none;
+    }
+
+    /* ── IDLE VIEW ───────────────────────────────────────────── */
+    .idle-view {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      gap: 6px;
+      opacity: 1;
+      transition: opacity 0.15s ease 0.2s;
+      pointer-events: none;
+    }
+
+    #island.expanded .idle-view {
+      opacity: 0;
+      transition: opacity 0.08s ease 0s;
+    }
+
+    .idle-time {
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Paused state: everything green */
+    .idle-pause-ico {
+      font-size: 14px;
+      color: var(--green);
+      line-height: 1;
+      display: none;
+    }
+
+    #island.paused .idle-pause-ico { display: flex; align-items: center; }
+    #island.paused .idle-time       { color: var(--green); }
+
+    /* ── EXPANDED VIEW ───────────────────────────────────────── */
+    .exp-view {
+      position: absolute;
+      inset: 0;
+      padding: 16px 18px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.92);
+      transition:
+        opacity   0.1s ease 0s,
+        transform 0.1s ease 0s;
+    }
+
+    #island.expanded .exp-view {
+      opacity: 1;
+      pointer-events: all;
+      transform: scale(1);
+      transition:
+        opacity   0.15s ease 0.1s,
+        transform 0.55s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    /* Header label */
+    .exp-label {
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    /* Big timer */
+    .exp-time {
+      font-size: 30px;
+      font-weight: 300;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      text-align: center;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 6px;
+    }
+
+    .exp-time.complete { color: var(--green); }
+
+    /* Cooldown number */
+    .exp-cooldown {
+      font-size: 36px;
+      font-weight: 300;
+      color: var(--text);
+      text-align: center;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .exp-cooldown-lbl {
+      font-size: 9px;
+      color: #444;
+      letter-spacing: 1.5px;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    /* Posture warning row — hidden by default */
+    .exp-warn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: rgba(255,68,68,.1);
+      border-radius: 5px;
+      padding: 6px 10px;
+      margin-bottom: 6px;
+      font-size: 10px;
+      color: var(--red-soft);
+    }
+
+    .exp-warn.show { display: flex; }
+    .exp-warn-ico  { font-size: 12px; color: var(--red); flex-shrink: 0; }
+
+    /* Progress bar: green fill on grey track */
+    .exp-bar {
+      height: 2px;
+      background: var(--bar-track);
+      border-radius: 1px;
+      margin: 8px 0 12px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .exp-bar-fill {
+      height: 100%;
+      background: var(--green);
+      border-radius: 1px;
+      width: 0%;
+      transition: width 0.8s linear;
+    }
+
+    /* Pause icon — two CSS bars, no emoji */
+    .island-pause-ico {
+      display: inline-flex; align-items: center; gap: 2px;
+      vertical-align: middle; margin-right: 3px;
+    }
+    .island-pause-ico span {
+      width: 2px; height: 10px;
+      background: currentColor; border-radius: 1px; display: block;
+    }
+    .island-play-ico {
+      display: inline-block;
+      width: 0; height: 0;
+      border-style: solid;
+      border-width: 5px 0 5px 9px;
+      border-color: transparent transparent transparent currentColor;
+      vertical-align: middle; margin-right: 3px;
+    }
+
+    /* ── BUTTONS ────────────────────────────────────────────── */
+    /* All buttons: equal flex:1, same padding/font/size */
+    .exp-btns {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .exp-btn {
+      flex: 1;
+      padding: 7px 0;
+      border-radius: 7px;
+      border: 1px solid #1e1e1e;
+      background: #0d0d0d;
+      color: var(--text-2);
+      font-size: 10px;
+      font-family: var(--mono);
+      font-weight: 400;
+      letter-spacing: 0.3px;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+
+    .exp-btn:hover { background: #161616; }
+    .exp-btn.red   { color: #ff6b6b; }
+    .exp-btn.disabled { opacity: 0.22; pointer-events: none; }
+  </style>
+</head>
+<body>
+
+<div id="island">
+
+  <!-- Minimal progress bar — shown when compact mode is enabled -->
+  <div class="minimal-bar" id="minimalBar">
+    <div class="minimal-bar-fill" id="minimalBarFill"></div>
+  </div>
+
+  <!-- IDLE PILL -->
+  <div class="idle-view">
+    <span class="idle-pause-ico">⏸</span>
+    <span class="idle-time" id="idleTime">00:00</span>
+  </div>
+
+  <!-- EXPANDED CARD -->
+  <div class="exp-view">
+    <div class="exp-label" id="expLabel">Focus Session</div>
+
+    <!-- Cooldown view (shown only during cooldown phase) -->
+    <div id="cooldownView" style="display:none">
+      <div class="exp-cooldown-lbl">Next session starting in</div>
+      <div class="exp-cooldown" id="cooldownNum">5</div>
+    </div>
+
+    <!-- Timer view (shown during focus/break/complete) -->
+    <div id="timerView">
+      <div class="exp-warn" id="expWarn">
+        <span class="exp-warn-ico">⚠</span>
+        <span id="expWarnText">Sit straight up</span>
+      </div>
+      <div class="exp-time" id="expTime">00:00</div>
+    </div>
+
+    <div class="exp-bar"><div class="exp-bar-fill" id="expBarFill"></div></div>
+
+    <div class="exp-btns" id="expBtns">
+      <button class="exp-btn" id="btnPause">
+        <span class="island-pause-ico" id="islandPauseIco"><span></span><span></span></span>Pause
+      </button>
+      <button class="exp-btn" id="btnOpen">↗ Open</button>
+      <button class="exp-btn red" id="btnQuit">✕ Quit</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="island.js"></script>
+</body>
+</html>

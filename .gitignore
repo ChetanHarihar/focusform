@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Electron app data (generated at runtime)
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment
+.env
+.env.local
+
+# Claude Code
+.claude/
+
+# Graphify
+.graphify_python
+graphify-out/
+
+# Dev docs
+TODO.md
+CLAUDE.md

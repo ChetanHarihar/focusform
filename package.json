@@ -1,0 +1,47 @@
+{
+  "name": "focusform",
+  "version": "1.0.0",
+  "author": "Chetan <chetanhs11@gmail.com>",
+  "description": "Focus timer with real-time posture detection",
+  "productName": "Focusform",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --enable-logging --inspect",
+    "build:win": "electron-builder --win",
+    "build:mac": "electron-builder --mac",
+    "build:linux": "electron-builder --linux"
+  },
+  "build": {
+    "appId": "com.focusform.app",
+    "productName": "Focusform",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload-app.js",
+      "preload-island.js",
+      "renderer/**",
+      "island/**",
+      "assets/**"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "assets/icon.icns"
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "assets/icon.png"
+    }
+  },
+  "devDependencies": {
+    "@electron/rebuild": "^4.0.4",
+    "electron": "^42.3.0",
+    "electron-builder": "^26.8.1"
+  }
+}

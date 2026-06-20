@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src  'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net;
+    style-src   'self' 'unsafe-inline' https://fonts.googleapis.com;
+    font-src    'self' https://fonts.gstatic.com;
+    img-src     'self' data: blob:;
+    media-src   'self' blob:;
+    connect-src 'self' https://cdn.jsdelivr.net;
+    worker-src  'self' blob:;
+  ">
+  <title>Focusform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+
+<!-- ── CUSTOM TITLEBAR ─────────────────────────────────────── -->
+<div class="titlebar">
+  <div class="titlebar-drag">
+    <span class="titlebar-title">Focusform</span>
+  </div>
+  <div class="titlebar-controls">
+    <button class="tb-btn" id="btnMin" title="Minimize">─</button>
+    <button class="tb-btn" id="btnMax" title="Maximize">□</button>
+    <button class="tb-btn tb-close" id="btnClose" title="Close">✕</button>
+  </div>
+</div>
+
+<!-- ── APP BODY ───────────────────────────────────────────── -->
+<div class="app-body">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="../assets/icon.png" class="brand-ico" alt="Focusform icon" draggable="false">
+      <span class="brand-name">Focusform</span>
+    </div>
+    <nav class="nav">
+      <div class="ni on" data-screen="dashboard">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Dashboard</span>
+      </div>
+      <div class="ni" data-screen="timer">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/></svg>
+        <span>Focus Timer</span>
+      </div>
+      <div class="ni" data-screen="history">
+        <svg viewBox="0 0 24 24"><polyline points="12 8 12 12 14 14"/><path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"/></svg>
+        <span>History</span>
+      </div>
+      <div class="ni" data-screen="settings">
+        <svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+        <span>Settings</span>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="content">
+
+    <!-- ── DASHBOARD ─────────────────────────────────────── -->
+    <section class="screen on" id="screen-dashboard">
+      <h2 class="sc-title">Dashboard</h2>
+      <div class="stat-grid">
+        <div class="stat"><div class="slbl">Focus time today</div><div class="sval" id="statFocusTime">—</div><div class="ssub" id="statFocusSub">0 sessions</div></div>
+        <div class="stat"><div class="slbl">Completed today</div><div class="sval" id="statCompleted">—</div><div class="ssub">sessions</div></div>
+        <div class="stat"><div class="slbl">Current streak</div><div class="sval" id="statStreak">—</div><div class="ssub">days</div></div>
+      </div>
+      <div class="card">
+        <div class="clbl">This week</div>
+        <div class="chart" id="weekChart"></div>
+        <!-- Day stats tooltip — shown when a bar is clicked -->
+        <div id="chartTooltip" style="display:none">
+          <div class="ct-arrow"></div>
+          <div class="ct-day"  id="ctDay">Monday</div>
+          <div class="ct-rows">
+            <div class="ct-row">
+              <span class="ct-lbl">Focus time</span>
+              <span class="ct-val" id="ctFocus">—</span>
+            </div>
+            <div class="ct-row">
+              <span class="ct-lbl">Sessions completed</span>
+              <span class="ct-val" id="ctDone">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="clbl">Today</div>
+        <div id="recentList"><div class="empty-state">No sessions yet</div></div>
+      </div>
+    </section>
+
+    <!-- ── FOCUS TIMER ────────────────────────────────────── -->
+    <section class="screen" id="screen-timer">
+      <h2 class="sc-title">Focus Timer</h2>
+
+      <!-- Mode tabs + setup — locked when session is active -->
+      <div class="session-locked-wrap" id="lockTimerSetup">
+
+        <div class="tabs">
+          <div class="tab on" data-mode="single">Single session</div>
+          <div class="tab" data-mode="cycle">Session cycle</div>
+        </div>
+
+        <div id="timer-setup">
+
+          <!-- Single session config -->
+          <div id="cfg-single">
+            <div class="clbl">Timer preset</div>
+            <div class="prow" id="presetsRow"></div>
+            <div class="tmeta">
+              <div class="tmi"><div class="tml">Focus</div><div class="tmv" id="cfgFocusVal">25 min</div></div>
+            </div>
+            <div class="ptrow">
+              <div><div class="ptlbl">Posture detection</div><div class="ptsub">Active during focus session</div></div>
+              <div class="tog on" id="togglePostureSingle"><div class="tog-t"></div></div>
+            </div>
+            <button class="sbtn" id="btnStartSingle">Start session</button>
+          </div>
+
+          <!-- Session cycle config -->
+          <div id="cfg-cycle" style="display:none">
+            <div class="clbl">Sessions in cycle</div>
+            <div class="ccrow" id="cycleCountRow">
+              <button class="cbtn on" data-count="2">2</button>
+              <button class="cbtn" data-count="3">3</button>
+              <button class="cbtn" data-count="4">4</button>
+              <button class="cbtn" data-count="custom">···</button>
+            </div>
+            <div id="cycleCustomInput" style="display:none;margin-bottom:16px">
+              <input type="number" id="cycleCustomCount" min="2" max="20" value="5"
+                placeholder="Number of sessions"
+                style="width:100%;padding:10px 14px;background:#111114;border:1px solid #27272a;border-radius:8px;color:#fff;font-size:14px;font-family:'Inter',sans-serif;outline:none"/>
+            </div>
+            <div class="clbl">Timer preset</div>
+            <div class="prow" id="presetsRowCycle"></div>
+            <div class="tmeta">
+              <div class="tmi"><div class="tml">Focus</div><div class="tmv" id="cfgFocusValC">25 min</div></div>
+              <div class="tmi"><div class="tml">Break</div><div class="tmv" id="cfgBreakValC">5 min</div></div>
+              <div class="tmi"><div class="tml">Total</div><div class="tmv" id="cfgTotalVal">~2h</div></div>
+            </div>
+            <div class="ptrow">
+              <div><div class="ptlbl">Posture detection</div><div class="ptsub">Active during focus sessions only</div></div>
+              <div class="tog on" id="togglePostureCycle"><div class="tog-t"></div></div>
+            </div>
+            <button class="sbtn" id="btnStartCycle">Start session cycle</button>
+          </div>
+
+        </div><!-- /timer-setup -->
+      </div><!-- /lockTimerSetup -->
+
+      <!-- Active session panel (shown when session is running) -->
+      <div id="timer-active" style="display:none">
+        <div class="al-hdr"><div class="al-lbl" id="activeLabel">Focus session</div></div>
+        <div class="cwrap">
+          <svg id="timerSVG" width="160" height="160" viewBox="0 0 160 160">
+            <!-- Track ring (remaining) -->
+            <circle cx="80" cy="80" r="68" fill="none" stroke="#3a3a46" stroke-width="6"/>
+            <!-- Progress ring (elapsed) — green -->
+            <circle id="timerArc" cx="80" cy="80" r="68" fill="none" stroke="#00ff88" stroke-width="6"
+              stroke-linecap="round"
+              stroke-dasharray="427"
+              stroke-dashoffset="427"
+              transform="rotate(-90 80 80)"
+              opacity=".9"/>
+            <!-- Time display — dominant-baseline centers text at y -->
+            <text id="timerText" x="80" y="76" dominant-baseline="central" text-anchor="middle"
+              fill="#fff" font-size="26" font-weight="300"
+              font-family="JetBrains Mono,monospace" letter-spacing="-0.5">00:00</text>
+            <!-- Phase label -->
+            <text id="timerPhaseText" x="80" y="94" dominant-baseline="central" text-anchor="middle"
+              fill="#71717a" font-size="10"
+              font-family="JetBrains Mono,monospace" letter-spacing="2">FOCUS</text>
+          </svg>
+        </div>
+
+        <!-- Posture warning — shown below circle when bad posture detected -->
+        <div id="postureWarn" class="pwarn" style="display:none">
+          <span class="pwarn-ico">⚠</span>
+          <span>Sit straight up</span>
+        </div>
+
+        <!-- Away warning — shown when landmarks not detected for 5s -->
+        <div id="awayWarn" class="pwarn pwarn-away" style="display:none">
+          <span class="pwarn-ico">⚠</span>
+          <span>Move into frame</span>
+        </div>
+
+        <div class="act-ctrl">
+          <button class="acbut" id="btnPauseResume">
+            <span class="btn-pause-icon" id="pauseIcon"><span></span><span></span></span>
+            <span id="pauseLabel">Pause</span>
+          </button>
+          <button class="acbut stop" id="btnStop">
+            <span class="btn-stop-icon"></span>
+            Stop
+          </button>
+        </div>
+        <div class="act-hint">Minimise the app to see the island widget</div>
+      </div>
+    </section>
+
+    <!-- ── HISTORY ────────────────────────────────────────── -->
+    <section class="screen" id="screen-history">
+      <h2 class="sc-title">History</h2>
+      <div class="hs" id="histSummary">Loading…</div>
+      <div id="histList"></div>
+    </section>
+
+    <!-- ── SETTINGS ──────────────────────────────────────── -->
+    <section class="screen" id="screen-settings">
+      <h2 class="sc-title">Settings</h2>
+
+      <!-- Session active banner — shown while session is running -->
+      <div id="sessionActiveNote" class="session-note" style="display:none">
+        Session active — all settings are locked until the session ends.
+      </div>
+
+      <!-- All settings content — locked as a unit during session -->
+      <div class="session-locked-wrap" id="lockAllSettings">
+
+        <div class="ss">
+          <div class="sstl">Posture detection</div>
+          <div class="setrow">
+            <div>
+              <div class="setlbl">Calibration</div>
+              <div class="calst" id="calStatus">
+                <div class="cald no"></div>
+                <span>Not calibrated</span>
+              </div>
+            </div>
+            <div class="set-act">
+              <button class="setbut" id="btnCalibrate">Calibrate</button>
+            </div>
+          </div>
+          <div class="setrow">
+            <div><div class="setlbl">Default posture detection</div><div class="setsub">Enabled by default for all new sessions</div></div>
+            <div class="tog on" id="toggleDefaultPosture"><div class="tog-t"></div></div>
+          </div>
+          <div class="setrow">
+            <div>
+              <div class="setlbl">Sound notifications</div>
+              <div class="setsub">Play a tone when a session or break ends</div>
+            </div>
+            <div class="tog on" id="toggleSound"><div class="tog-t"></div></div>
+          </div>
+          <div class="setrow">
+            <div>
+              <div class="setlbl">Camera</div>
+              <div class="setsub">Select which camera to use for detection</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <select id="cameraSelect" class="cam-select">
+                <option value="">Default camera</option>
+              </select>
+              <button class="setbut" id="btnRefreshCams" title="Refresh">&#8635;</button>
+            </div>
+          </div>
+          <div class="setrow setrow-col">
+            <div style="margin-bottom:10px">
+              <div class="setlbl">Slouch sensitivity</div>
+              <div class="setsub">How much bend triggers a warning</div>
+            </div>
+            <div class="sens-btns">
+              <button class="sens-btn" data-threshold="0.93" id="sensHigh">
+                <span class="sens-label">Sensitive</span>
+                <span class="sens-desc">Small bend</span>
+              </button>
+              <button class="sens-btn on" data-threshold="0.85" id="sensMid">
+                <span class="sens-label">Default</span>
+                <span class="sens-desc">Balanced</span>
+              </button>
+              <button class="sens-btn" data-threshold="0.75" id="sensLow">
+                <span class="sens-label">Relaxed</span>
+                <span class="sens-desc">Large bend</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ss">
+          <div class="sstl">Data</div>
+          <div class="setrow">
+            <div>
+              <div class="setlbl">Clear all app data</div>
+              <div class="setsub">Permanently deletes all session history and calibration data</div>
+            </div>
+            <button class="setbut setbut-danger" id="btnClearData">Clear data</button>
+          </div>
+        </div>
+
+      </div><!-- /lockAllSettings -->
+
+      <!-- Compact island — NOT locked during sessions -->
+      <div class="ss">
+        <div class="sstl">Island</div>
+        <div class="setrow">
+          <div>
+            <div class="setlbl">Compact island</div>
+            <div class="setsub">Shows a slim progress bar instead of the timer pill — notifications still expand normally</div>
+          </div>
+          <div class="tog off" id="toggleMinimalIsland"><div class="tog-t"></div></div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Update banner — hidden until a newer version is detected -->
+  <div id="updateBanner" style="display:none">
+    <div class="update-banner-left">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <polyline points="17 1 21 5 17 9"/>
+        <path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+        <polyline points="7 23 3 19 7 15"/>
+        <path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+      </svg>
+      <span id="updateBannerText">A new version is available</span>
+    </div>
+    <div class="update-banner-right">
+      <button class="update-btn"     id="btnUpdate">Update</button>
+      <button class="update-dismiss" id="btnDismissUpdate">✕</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── CALIBRATION MODAL ─────────────────────────────────── -->
+<div class="modal-backdrop" id="calibModal" style="display:none">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title">Calibrate Posture</span>
+      <button class="modal-close" id="btnCancelCalib">✕</button>
+    </div>
+    <p class="modal-desc">Sit in your ideal upright posture. Hold still while we capture your baseline.</p>
+    <div class="calib-preview-wrap">
+      <canvas id="calibCanvas" width="320" height="240"></canvas>
+      <div class="calib-overlay-text" id="calibOverlayText">Preparing camera…</div>
+    </div>
+    <div class="calib-dots" id="calibDots">
+      <div class="cdot" id="cd0"></div>
+      <div class="cdot" id="cd1"></div>
+      <div class="cdot" id="cd2"></div>
+      <div class="cdot" id="cd3"></div>
+      <div class="cdot" id="cd4"></div>
+    </div>
+    <div class="calib-status" id="calibStatusText">Waiting for landmarks…</div>
+  </div>
+</div>
+
+<!-- ── QUIT CONFIRM MODAL ────────────────────────────────── -->
+<div class="modal-backdrop" id="quitModal" style="display:none">
+  <div class="modal-box modal-box--sm">
+    <div class="modal-header">
+      <span class="modal-title">Stop and quit?</span>
+    </div>
+    <p class="modal-desc">A session is currently active. Stopping now will save the partial session log.</p>
+    <div class="modal-actions">
+      <button class="mbtn mbtn-cancel" id="btnQuitCancel">Keep running</button>
+      <button class="mbtn mbtn-confirm" id="btnQuitConfirm">Stop and quit</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── CUSTOM PRESET MODAL ───────────────────────────────── -->
+<div class="modal-backdrop" id="presetModal" style="display:none">
+  <div class="modal-box modal-box--sm">
+    <div class="modal-header">
+      <span class="modal-title">Custom timer</span>
+      <button class="modal-close" id="btnClosePreset">✕</button>
+    </div>
+    <div class="preset-inputs">
+      <label class="pinput-label">Focus duration (minutes)
+        <input type="number" id="customFocus" min="1" max="180" value="25" class="pinput"/>
+      </label>
+      <label class="pinput-label" id="customBreakRow">Break duration (minutes)
+        <input type="number" id="customBreak" min="1" max="60" value="5" class="pinput"/>
+      </label>
+    </div>
+    <div class="modal-actions">
+      <button class="mbtn mbtn-cancel" id="btnPresetCancel">Cancel</button>
+      <button class="mbtn mbtn-confirm" id="btnPresetApply">Apply</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hidden video element for MediaPipe -->
+<video id="videoEl" autoplay playsinline style="display:none" width="640" height="480"></video>
+
+<!-- MediaPipe from CDN -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
